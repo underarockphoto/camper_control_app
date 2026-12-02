@@ -1,0 +1,75 @@
+import { createStore, useStore } from './store';
+import type { HeaterMode, TempUnit } from './types';
+
+export type AlarmSound = 'chime' | 'beep' | 'loud';
+
+export interface Settings {
+  // Display
+  modeFollowsTime: boolean;
+  darkFrom: string;   // "HH:MM"
+  nightFrom: string;
+  lightFrom: string;
+  // Heater
+  unit: TempUnit;
+  defaultMode: HeaterMode;
+  // EcoFlow
+  cutoffSoc: number;
+  capacityWh: number;
+  ecoUserId: string;
+  // Alarm
+  alarmOn: boolean;
+  alarmTime: string;
+  alarmSound: AlarmSound;
+  alarmFlash: boolean;
+  // Logging
+  logging: boolean;
+  sampleSec: number;
+  uploadOn: boolean;
+  uploadUrl: string;
+  // Transport
+  demoMode: boolean;
+  bridgeUrl: string; // ws://… — when set, devices come from a hub instead of Bluetooth
+}
+
+const DEFAULTS: Settings = {
+  modeFollowsTime: true,
+  darkFrom: '19:00',
+  nightFrom: '22:00',
+  lightFrom: '07:00',
+  unit: 'F',
+  defaultMode: 'thermostat',
+  cutoffSoc: 15,
+  capacityWh: 2048,
+  ecoUserId: '',
+  alarmOn: false,
+  alarmTime: '06:30',
+  alarmSound: 'chime',
+  alarmFlash: true,
+  logging: true,
+  sampleSec: 30,
+  uploadOn: false,
+  uploadUrl: '',
+  demoMode: false,
+  bridgeUrl: '',
+};
+
+const KEY = 'camper.settings.v1';
+
+function load(): Settings {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+  } catch { /* storage unavailable */ }
+  const demo = new URLSearchParams(location.search).has('demo');
+  return { ...DEFAULTS, demoMode: demo };
+}
+
+export const settings = createStore<Settings>(load());
+
+settings.subscribe(() => {
+  try { localStorage.setItem(KEY, JSON.stringify(settings.get())); } catch { /* ignore */ }
+});
+
+export const useSettings = <U,>(sel: (s: Settings) => U) => useStore(settings, sel);
+export const setSetting = <K extends keyof Settings>(k: K, v: Settings[K]) =>
+  settings.set({ [k]: v } as unknown as Partial<Settings>);
