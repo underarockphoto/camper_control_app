@@ -26,7 +26,8 @@ export function deriveEco(s: EcoState, cutoffSoc: number, capacityWh: number): E
   const net = inTotal - outTotal;
   const cap = s.capacityWh ?? capacityWh;
   let flow: EcoFlowState = 'idle';
-  if (s.soc >= 99 && s.inWatts.ac > 0 && net >= -5) flow = 'passthrough';
+  // Full and plugged in: small differences are the unit topping up, not draining.
+  if (s.soc >= 99 && s.inWatts.ac > 0 && net >= -50) flow = 'passthrough';
   else if (net > 3) flow = 'charging';
   else if (net < -3) flow = 'draining';
 

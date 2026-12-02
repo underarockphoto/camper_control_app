@@ -55,6 +55,7 @@ export class MockHeater extends BaseAdapter<HeaterState, HeaterCommand> {
   }
 
   async connect() {
+    clearInterval(this.timer);
     this.emitStatus('connecting');
     await new Promise((r) => setTimeout(r, 400));
     this.emitStatus('connected');

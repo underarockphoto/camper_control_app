@@ -39,6 +39,7 @@ export class MockEcoFlow extends BaseAdapter<EcoState, EcoCommand> {
   }
 
   async connect() {
+    clearInterval(this.timer);
     this.emitStatus('connecting');
     await new Promise((r) => setTimeout(r, 500));
     this.emitStatus('connected');

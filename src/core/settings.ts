@@ -16,6 +16,8 @@ export interface Settings {
   cutoffSoc: number;
   capacityWh: number;
   ecoUserId: string;
+  /** Full 16-character serial (Web Bluetooth can't read it from the advert). */
+  ecoSerial: string;
   // Alarm
   alarmOn: boolean;
   alarmTime: string;
@@ -41,6 +43,7 @@ const DEFAULTS: Settings = {
   cutoffSoc: 15,
   capacityWh: 2048,
   ecoUserId: '',
+  ecoSerial: '',
   alarmOn: false,
   alarmTime: '06:30',
   alarmSound: 'chime',
@@ -56,12 +59,16 @@ const DEFAULTS: Settings = {
 const KEY = 'camper.settings.v1';
 
 function load(): Settings {
+  let saved: Partial<Settings> = {};
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    if (raw) saved = JSON.parse(raw);
   } catch { /* storage unavailable */ }
-  const demo = new URLSearchParams(location.search).has('demo');
-  return { ...DEFAULTS, demoMode: demo };
+  const s = { ...DEFAULTS, ...saved };
+  // ?demo (or ?demo=1) turns demo on, ?demo=0 turns it off — always wins over saved settings.
+  const q = new URLSearchParams(location.search).get('demo');
+  if (q !== null) s.demoMode = q !== '0';
+  return s;
 }
 
 export const settings = createStore<Settings>(load());
