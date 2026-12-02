@@ -24,7 +24,7 @@ export function HeaterCard() {
   const hist = useApp((s) => s.heaterHist);
   const events = useApp((s) => s.events);
   const [view, setView] = useState<View>('dash');
-  const [range, setRange] = useState<RangeH>('6');
+  const [range, setRange] = useState<RangeH>('360');
   const h = slice.state ?? defaultHeater();
   const on = slice.conn === 'connected';
 
@@ -124,7 +124,7 @@ function HeaterPlot(p: {
   marks: Array<{ ts: number; label: string }>;
 }) {
   const to = Date.now();
-  const from = to - Number(p.range) * 3600e3;
+  const from = to - Number(p.range) * 60000;
   const pts = p.hist.filter((s) => s.ts >= from - 60000);
   const hasInside = pts.some((s) => s.inside != null);
   return (

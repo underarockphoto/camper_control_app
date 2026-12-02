@@ -77,6 +77,11 @@ export function SettingsView({ onDone }: { onDone: () => void }) {
                 onMinus={() => setSetting('capacityWh', Math.max(256, s.capacityWh - 256))}
                 onPlus={() => setSetting('capacityWh', s.capacityWh + 256)} />
             </Row>
+            <Row label="Serial number" hint="On the unit's label or in the EcoFlow app (starts R35)">
+              <input className="field mono" style={{ width: 210 }} autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                value={s.ecoSerial} placeholder="R351…" maxLength={16}
+                onChange={(e) => setSetting('ecoSerial', e.target.value.trim().toUpperCase())} />
+            </Row>
             <Row label="Account user ID" hint="Stays on this iPad">
               <input className="field" style={{ width: 150 }} type="password" autoComplete="off" value={s.ecoUserId}
                 placeholder="Not set" onChange={(e) => setSetting('ecoUserId', e.target.value.trim())} />

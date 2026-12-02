@@ -22,7 +22,7 @@ export function EcoCard() {
   const cutoff = useSettings((s) => s.cutoffSoc);
   const capacity = useSettings((s) => s.capacityWh);
   const [view, setView] = useState<View>('dash');
-  const [range, setRange] = useState<RangeH>('6');
+  const [range, setRange] = useState<RangeH>('360');
   const e = slice.state ?? defaultEco();
   const on = slice.conn === 'connected';
   const d = deriveEco(e, cutoff, capacity);
@@ -107,7 +107,7 @@ export function EcoCard() {
 
 function EcoPlot(p: { hist: EcoSample[]; range: RangeH; setRange: (r: RangeH) => void; cutoff: number }) {
   const to = Date.now();
-  const from = to - Number(p.range) * 3600e3;
+  const from = to - Number(p.range) * 60000;
   const pts = p.hist.filter((s) => s.ts >= from - 60000);
   return (
     <div className="plot body">

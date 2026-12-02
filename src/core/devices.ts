@@ -24,7 +24,7 @@ function makeAdapters(): { heater: HeaterAdapter; eco: EcoAdapter } {
       eco: new BridgeAdapter<EcoState, EcoCommand>('ecoflow', s.bridgeUrl),
     };
   }
-  return { heater: new HeaterBleAdapter(), eco: new EcoFlowBleAdapter(s.ecoUserId) };
+  return { heater: new HeaterBleAdapter(), eco: new EcoFlowBleAdapter(s.ecoUserId, s.ecoSerial) };
 }
 
 const heaterSample = (ts: number, h: HeaterState): HeaterSample => ({
@@ -77,7 +77,7 @@ class DeviceManager {
   private prev = settings.get();
   private onSettings = () => {
     const s = settings.get();
-    if (s.demoMode !== this.prev.demoMode || s.bridgeUrl !== this.prev.bridgeUrl || s.ecoUserId !== this.prev.ecoUserId) {
+    if (s.demoMode !== this.prev.demoMode || s.bridgeUrl !== this.prev.bridgeUrl || s.ecoUserId !== this.prev.ecoUserId || s.ecoSerial !== this.prev.ecoSerial) {
       this.rebuild();
     }
     if (s.sampleSec !== this.prev.sampleSec) this.startSampler();

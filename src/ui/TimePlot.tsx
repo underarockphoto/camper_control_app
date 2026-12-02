@@ -16,13 +16,20 @@ export interface Mark { ts: number; label: string }
 
 export function Axis({ from, to }: { from: number; to: number }) {
   const ticks = Array.from({ length: 5 }, (_, i) => from + ((to - from) * i) / 4);
-  return <div className="axis mono">{ticks.map((t) => <span key={t}>{hhmm(new Date(t))}</span>)}</div>;
+  const secs = to - from < 15 * 60000;
+  const fmt = (t: number) => {
+    const d = new Date(t);
+    return secs ? hhmm(d) + ':' + String(d.getSeconds()).padStart(2, '0') : hhmm(d);
+  };
+  return <div className="axis mono">{ticks.map((t) => <span key={t}>{fmt(t)}</span>)}</div>;
 }
 
 export const RANGES = [
-  { value: '1', label: '1 h' },
-  { value: '6', label: '6 h' },
-  { value: '24', label: '24 h' },
+  { value: '5', label: '5 m' },
+  { value: '30', label: '30 m' },
+  { value: '60', label: '1 h' },
+  { value: '360', label: '6 h' },
+  { value: '1440', label: '24 h' },
 ] as const;
 export type RangeH = (typeof RANGES)[number]['value'];
 

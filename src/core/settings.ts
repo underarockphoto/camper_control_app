@@ -16,6 +16,8 @@ export interface Settings {
   cutoffSoc: number;
   capacityWh: number;
   ecoUserId: string;
+  /** Full 16-character serial (Web Bluetooth can't read it from the advert). */
+  ecoSerial: string;
   // Alarm
   alarmOn: boolean;
   alarmTime: string;
@@ -41,6 +43,7 @@ const DEFAULTS: Settings = {
   cutoffSoc: 15,
   capacityWh: 2048,
   ecoUserId: '',
+  ecoSerial: '',
   alarmOn: false,
   alarmTime: '06:30',
   alarmSound: 'chime',
