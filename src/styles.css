@@ -185,3 +185,21 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   .card-head h2 { font-size: 24px; }
   .time-pair .mono { font-size: 40px; }
 }
+
+/* Dual-axis chart */
+.dual { display: flex; align-items: stretch; gap: 6px; }
+.yaxis { position: relative; flex: none; width: 34px; font-size: 12px; font-family: 'Share Tech Mono', ui-monospace, monospace; }
+.yaxis span { position: absolute; transform: translateY(-50%); }
+.yaxis.left span { right: 0; }
+.yaxis.right span { left: 0; }
+.axis-titles { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.dual .chart { border-right: 1px solid var(--line); }
+.plabel { position: absolute; transform: translate(4px, -110%); font: 600 12px 'Share Tech Mono', ui-monospace, monospace; color: var(--ink); background: var(--card); padding: 0 3px; border-radius: 4px; }
+.chart .mark.top { top: 2px; bottom: auto; }
+.dual + .axis { padding: 0 40px; }
+.endlabel { position: absolute; right: 4px; transform: translateY(-115%); font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--card); padding: 0 4px; border-radius: 4px; line-height: 1.2; }
+
+/* Chart series colours: hot = red, comfort = green, cold = blue, outputs = warm shades */
+:root, :root[data-theme='light'] { --c-hot: #c92a2a; --c-good: #2b8a3e; --c-cold: #1971c2; --c-out1: #c92a2a; --c-out2: #e8590c; --c-out3: #a87900; --c-batt: #2a1b12; }
+:root[data-theme='dark'] { --c-hot: #ff6b6b; --c-good: #69db7c; --c-cold: #74c0fc; --c-out1: #ff6b6b; --c-out2: #ff922b; --c-out3: #fcc419; --c-batt: #f3e9df; }
+:root[data-theme='night'] { --c-hot: #e2402f; --c-good: #b3261e; --c-cold: #7a1d14; --c-out1: #e2402f; --c-out2: #b3261e; --c-out3: #7a1d14; --c-batt: #d6392b; }

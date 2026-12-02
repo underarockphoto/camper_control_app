@@ -7,7 +7,7 @@ import { tempRange } from '../adapters/heater/abba';
 import type { HeaterMode, HeaterSample } from '../core/types';
 import { CardHead, StaleNote, type View } from './CardHead';
 import { Seg, Icon } from './controls';
-import { Axis, Panel, RANGES, type RangeH } from './TimePlot';
+import { Axis, DualAxisPanel, RANGES, type RangeH } from './TimePlot';
 
 const STATUS_TEXT: Record<string, string> = {
   off: 'Off', heating: 'Heating', cooldown: 'Cooling down', fan: 'Fan only', standby: 'Standby', unknown: '—',
@@ -126,9 +126,6 @@ function HeaterPlot(p: {
   const to = Date.now();
   const from = to - Number(p.range) * 3600e3;
   const pts = p.hist.filter((s) => s.ts >= from - 60000);
-  const temps = pts.flatMap((s) => [s.inside, s.ambient, s.target]).filter((v): v is number => v != null);
-  const tMin = temps.length ? Math.floor(Math.min(...temps) / 5) * 5 - 5 : 20;
-  const tMax = temps.length ? Math.ceil(Math.max(...temps) / 5) * 5 + 5 : 80;
   const hasInside = pts.some((s) => s.inside != null);
   return (
     <div className="plot body">
@@ -136,17 +133,17 @@ function HeaterPlot(p: {
         <Seg<RangeH> label="Time range" className="small" value={p.range} onChange={p.setRange} options={RANGES.map((r) => ({ ...r }))} />
         <button className="small-btn" onClick={() => exportCsv()}>Export CSV</button>
       </div>
-      <Panel title={'Temperature ' + p.unit} from={from} to={to} min={tMin} max={tMax} height={90} series={[
-        { key: 'amb', label: hasInside ? 'Outside' : 'Ambient', color: 'var(--muted)', width: 2, points: pts.map((s) => [s.ts, s.ambient]) },
-        { key: 'tgt', label: 'Target', color: 'var(--ink)', dashed: true, width: 1.5, step: true, points: pts.map((s) => [s.ts, s.mode === 'thermostat' ? s.target : undefined]) },
-        ...(hasInside ? [{ key: 'in', label: 'Inside', color: 'var(--accent)', width: 3, points: pts.map((s) => [s.ts, s.inside] as [number, number | undefined]) }] : []),
-      ]} />
-      <Panel title={'Shell ' + p.unit} from={from} to={to} min={0} max={400} height={44} series={[
-        { key: 'sh', label: 'Shell', color: 'var(--bar)', width: 2, points: pts.map((s) => [s.ts, s.shell]) },
-      ]} />
-      <Panel title="Power level & commands" from={from} to={to} min={0} max={10.5} height={50} marks={p.marks} series={[
-        { key: 'pw', label: 'Level', color: 'var(--ink)', step: true, width: 2, points: pts.map((s) => [s.ts, s.status === 'heating' ? s.level : 0]) },
-      ]} />
+      <DualAxisPanel title="Temperatures, power & commands" from={from} to={to} height={210}
+        left={{ min: -45, max: 135, ticks: [0, 25, 50, 75, 100], color: 'var(--muted)', label: 'Air ' + p.unit }}
+        right={{ min: -330, max: 420, ticks: [0, 100, 200, 300, 400], color: 'var(--c-hot)', label: 'Shell ' + p.unit }}
+        leftSeries={[
+          { key: 'amb', label: hasInside ? 'Outside' : 'Ambient', color: 'var(--c-cold)', width: 2, points: pts.map((s) => [s.ts, s.ambient]) },
+          { key: 'tgt', label: 'Target', color: 'var(--c-good)', dashed: true, width: 1.5, step: true, points: pts.map((s) => [s.ts, s.mode === 'thermostat' ? s.target : undefined]) },
+          ...(hasInside ? [{ key: 'in', label: 'Inside', color: 'var(--c-good)', width: 3, points: pts.map((s) => [s.ts, s.inside] as [number, number | undefined]) }] : []),
+        ]}
+        rightSeries={[{ key: 'sh', label: 'Shell', color: 'var(--c-hot)', width: 2, points: pts.map((s) => [s.ts, s.shell]) }]}
+        power={{ band: 0.2, color: 'var(--ink)', points: pts.map((s) => [s.ts, s.status === 'heating' ? s.level : 0] as [number, number]) }}
+        marks={p.marks} />
       <Axis from={from} to={to} />
     </div>
   );

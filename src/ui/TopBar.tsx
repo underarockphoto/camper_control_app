@@ -3,7 +3,7 @@ import { hhmm } from '../core/derive';
 import { setTheme, useTheme, type Theme } from '../core/theme';
 import { setSetting, useSettings } from '../core/settings';
 import { Icon, Seg, Switch } from './controls';
-
+import { appConfig } from '../config';
 export function TopBar({ onSettings }: { onSettings: () => void }) {
   const [now, setNow] = useState(new Date());
   useEffect(() => {
@@ -14,31 +14,48 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
   const alarmOn = useSettings((s) => s.alarmOn);
   const alarmTime = useSettings((s) => s.alarmTime);
   const [editAlarm, setEditAlarm] = useState(false);
-
-  return (
-    <header className="top">
-      <div className="top-left">
-        <h1>Camper</h1>
-        <div className="vr" />
-        <div className="clock">
+ const Clock = ()=>{
+  return(
+  <div className="clock">
           <span className="mono">{hhmm(now)}</span>
           <span className="muted" style={{ fontSize: 15 }}>
             {now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
           </span>
         </div>
-      </div>
-      <div className="top-right">
-        <button className={'pill' + (alarmOn ? ' on' : '')} onClick={() => setEditAlarm(true)}
+  )
+ }
+ const SetAlarmButton = ()=>{
+  return(
+<button className={'pill' + (alarmOn ? ' on' : '')} onClick={() => setEditAlarm(true)}
           aria-label={alarmOn ? `Alarm set for ${alarmTime}. Change alarm` : 'Set alarm'}>
           {Icon.alarm}
           <span className={alarmOn ? 'mono' : ''}>{alarmOn ? alarmTime : 'Set alarm'}</span>
         </button>
-        <Seg<Theme> label="Display mode" className="round-seg" value={theme} onChange={setTheme} options={[
+  )
+ }
+ const SettingsButton = ()=>{
+  return( <button className="round" aria-label="Settings" onClick={onSettings}>{Icon.gear}</button>)
+ }
+ const ThemeToggles = ()=>{
+  return(
+    <Seg<Theme> label="Display mode" className="round-seg" value={theme} onChange={setTheme} options={[
           { value: 'light', label: Icon.sun, aria: 'Light mode' },
           { value: 'dark', label: Icon.moon, aria: 'Dark mode' },
           { value: 'night', label: Icon.bed, aria: 'Night mode' },
         ]} />
-        <button className="round" aria-label="Settings" onClick={onSettings}>{Icon.gear}</button>
+  )
+ }
+  return (
+    <header className="top">
+      <div className="top-left">
+        <h1>{appConfig.name}</h1>
+        <div className="vr" />
+        <Clock/>
+      </div>
+      <div className="top-right">
+        <SetAlarmButton/>
+        <ThemeToggles/>
+        <SettingsButton/>
       </div>
       {editAlarm && <AlarmDialog onClose={() => setEditAlarm(false)} />}
     </header>

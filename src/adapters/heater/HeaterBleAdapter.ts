@@ -8,6 +8,13 @@ import { blog, hex } from '../bleLog';
 const SERVICES: BluetoothServiceUUID[] = [0xffe0, 0xfff0, 0xffb0, 0xff00, 0xae00, 0xbd39, 0x1910, 0x18f0];
 const DEVICE_KEY = 'camper.heater.deviceId';
 
+function withTimeout<T>(p: Promise<T>, ms: number, msg: string): Promise<T> {
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error(msg + ' — is it on and in range? Tap again to retry.')), ms);
+    p.then((v) => { clearTimeout(t); res(v); }, (e) => { clearTimeout(t); rej(e); });
+  });
+}
+
 export class HeaterBleAdapter extends BaseAdapter<HeaterState, HeaterCommand> {
   readonly id = 'heater' as const;
   readonly transport = 'Bluetooth';
@@ -34,8 +41,16 @@ export class HeaterBleAdapter extends BaseAdapter<HeaterState, HeaterCommand> {
         this.dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
       }
       localStorage.setItem(DEVICE_KEY, this.dev.id);
+      this.dev.removeEventListener('gattserverdisconnected', this.onDrop);
       this.dev.addEventListener('gattserverdisconnected', this.onDrop);
-      const server = await this.dev.gatt!.connect();
+      let server: BluetoothRemoteGATTServer;
+      try {
+        server = await withTimeout(this.dev.gatt!.connect(), 12000, 'Heater not responding');
+      } catch (e) {
+        // Out of range / asleep: forget it so the next tap opens the picker.
+        this.forget();
+        throw e;
+      }
       await this.pickCharacteristics(server);
       this.notify!.addEventListener('characteristicvaluechanged', this.onData);
       await this.notify!.startNotifications();

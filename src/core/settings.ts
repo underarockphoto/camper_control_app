@@ -56,12 +56,16 @@ const DEFAULTS: Settings = {
 const KEY = 'camper.settings.v1';
 
 function load(): Settings {
+  let saved: Partial<Settings> = {};
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    if (raw) saved = JSON.parse(raw);
   } catch { /* storage unavailable */ }
-  const demo = new URLSearchParams(location.search).has('demo');
-  return { ...DEFAULTS, demoMode: demo };
+  const s = { ...DEFAULTS, ...saved };
+  // ?demo (or ?demo=1) turns demo on, ?demo=0 turns it off — always wins over saved settings.
+  const q = new URLSearchParams(location.search).get('demo');
+  if (q !== null) s.demoMode = q !== '0';
+  return s;
 }
 
 export const settings = createStore<Settings>(load());

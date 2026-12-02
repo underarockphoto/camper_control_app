@@ -7,7 +7,7 @@ import { exportCsv } from '../core/logger';
 import type { EcoOutput, EcoSample } from '../core/types';
 import { CardHead, StaleNote, type View } from './CardHead';
 import { Icon, Seg } from './controls';
-import { Axis, Panel, RANGES, type RangeH } from './TimePlot';
+import { Axis, DualAxisPanel, RANGES, type RangeH } from './TimePlot';
 
 const FLOW = {
   draining: { icon: Icon.down, text: 'Draining' },
@@ -109,22 +109,23 @@ function EcoPlot(p: { hist: EcoSample[]; range: RangeH; setRange: (r: RangeH) =>
   const to = Date.now();
   const from = to - Number(p.range) * 3600e3;
   const pts = p.hist.filter((s) => s.ts >= from - 60000);
-  const watts = pts.flatMap((s) => [s.inAc + s.inDc, s.outAc + s.outDc12 + s.outUsb]);
-  const wMax = Math.max(100, Math.ceil((Math.max(0, ...watts) * 1.15) / 50) * 50);
   return (
     <div className="plot body">
       <div className="plot-bar">
         <Seg<RangeH> label="Time range" className="small" value={p.range} onChange={p.setRange} options={RANGES.map((r) => ({ ...r }))} />
         <button className="small-btn" onClick={() => exportCsv()}>Export CSV</button>
       </div>
-      <Panel title="Battery %" from={from} to={to} min={0} max={100} height={130}
-        refLines={[{ value: p.cutoff, color: 'var(--ink)' }]} series={[
-          { key: 'soc', label: 'Battery', color: 'var(--accent)', area: true, width: 3, points: pts.map((s) => [s.ts, s.soc]) },
+      <DualAxisPanel title="Battery & power" from={from} to={to} height={300}
+        left={{ min: 0, max: 100, ticks: [0, 25, 50, 75, 100], color: 'var(--c-batt)', label: 'Battery %' }}
+        right={{ min: 1, max: 3000, log: true, ticks: [1, 10, 100, 1000], color: 'var(--muted)', label: 'Watts (log)', tickLabel: (v) => (v >= 1000 ? v / 1000 + 'k' : String(v)) }}
+        refLines={[{ value: p.cutoff, color: 'var(--ink)', label: `Cutoff ${p.cutoff}%` }]}
+        leftSeries={[{ key: 'soc', label: 'Battery %', color: 'var(--c-batt)', area: true, width: 3, points: pts.map((s) => [s.ts, s.soc]) }]}
+        rightSeries={[
+          { key: 'in', label: 'In', color: 'var(--c-good)', width: 2.5, points: pts.map((s) => [s.ts, s.inAc + s.inDc]) },
+          { key: 'ac', label: 'AC out', color: 'var(--c-out1)', width: 2, points: pts.map((s) => [s.ts, s.outAc]) },
+          { key: 'dc', label: '12 V out', color: 'var(--c-out2)', width: 2, points: pts.map((s) => [s.ts, s.outDc12]) },
+          { key: 'usb', label: 'USB out', color: 'var(--c-out3)', width: 2, dashed: true, points: pts.map((s) => [s.ts, s.outUsb]) },
         ]} />
-      <Panel title="Watts" from={from} to={to} min={0} max={wMax} height={140} series={[
-        { key: 'in', label: 'In', color: 'var(--ok)', width: 3, points: pts.map((s) => [s.ts, s.inAc + s.inDc]) },
-        { key: 'out', label: 'Out', color: 'var(--accent)', width: 3, points: pts.map((s) => [s.ts, s.outAc + s.outDc12 + s.outUsb]) },
-      ]} />
       <Axis from={from} to={to} />
     </div>
   );

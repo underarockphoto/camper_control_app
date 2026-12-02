@@ -59,6 +59,7 @@ const trim = <T extends { ts: number }>(a: T[]) => {
 
 class DeviceManager {
   private a = makeAdapters();
+  private gen = 0;
   private unsub: Array<() => void> = [];
   private sampler: number | undefined;
   private uploader: number | undefined;
@@ -85,9 +86,12 @@ class DeviceManager {
   };
 
   private async rebuild() {
-    await this.a.heater.disconnect();
-    await this.a.eco.disconnect();
+    const gen = ++this.gen;
+    const old = this.a;
     this.unsub.forEach((u) => u());
+    this.unsub = [];
+    await Promise.allSettled([old.heater.disconnect(), old.eco.disconnect()]);
+    if (gen !== this.gen) return; // a newer rebuild superseded this one
     this.a = makeAdapters();
     app.set({ heaterHist: [], ecoHist: [], events: [] });
     this.bind();
@@ -181,7 +185,20 @@ class DeviceManager {
     return this.lastUpload;
   }
 
-  connect(id: 'heater' | 'ecoflow') { return id === 'heater' ? this.a.heater.connect() : this.a.eco.connect(); }
+  async connect(id: 'heater' | 'ecoflow') {
+    const key = id === 'heater' ? 'heater' : 'eco';
+    const conn = app.get()[key].conn;
+    if (conn === 'connecting' || conn === 'connected') return; // ignore double taps
+    const ad = id === 'heater' ? this.a.heater : this.a.eco;
+    const gen = this.gen;
+    // Never leave a card spinning: give up after 25 s (covers a Bluetooth picker left open too).
+    const timer = window.setTimeout(() => {
+      if (gen !== this.gen || app.get()[key].conn !== 'connecting') return;
+      ad.disconnect().catch(() => undefined);
+      app.set((s) => ({ [key]: { ...s[key], conn: 'error', error: 'Connection timed out — tap the title to try again.' } }) as Partial<typeof s>);
+    }, 25000);
+    try { await ad.connect(); } finally { clearTimeout(timer); }
+  }
   disconnect(id: 'heater' | 'ecoflow') { return id === 'heater' ? this.a.heater.disconnect() : this.a.eco.disconnect(); }
   forget(id: 'heater' | 'ecoflow') {
     const ad = id === 'heater' ? this.a.heater : this.a.eco;
