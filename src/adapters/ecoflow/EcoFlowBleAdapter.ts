@@ -175,18 +175,30 @@ export class EcoFlowBleAdapter extends BaseAdapter<EcoState, EcoCommand> {
   }
 
   private async findChars(server: BluetoothRemoteGATTServer) {
-    const services = await server.getPrimaryServices();
-    for (const svc of services) {
-      const chars = await svc.getCharacteristics().catch(() => [] as BluetoothRemoteGATTCharacteristic[]);
-      blog('ecoflow', `service ${svc.uuid}: ${chars.map((c) => c.uuid.slice(4, 8)).join(' ')}`);
-      for (const pair of CHARS) {
-        const n = chars.find((c) => c.uuid === pair.notify);
-        const w = chars.find((c) => c.uuid === pair.write);
-        if (n && w) { this.rx = n; this.tx = w; return; }
+    // Bluefy may return an empty list from getCharacteristics() right after connecting,
+    // so ask for the exact characteristics by UUID, and retry a few times.
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      let services: BluetoothRemoteGATTService[] = [];
+      try { services = await server.getPrimaryServices(); }
+      catch (e) { blog('ecoflow', `services (try ${attempt}): ${errText(e)}`); }
+      for (const svc of services) {
+        for (const pair of CHARS) {
+          try {
+            const n = await svc.getCharacteristic(pair.notify);
+            const w = await svc.getCharacteristic(pair.write);
+            blog('ecoflow', `using ${svc.uuid.slice(4, 8)}: notify ${n.uuid.slice(4, 8)}, write ${w.uuid.slice(4, 8)}`);
+            this.rx = n; this.tx = w;
+            return;
+          } catch { /* not in this service */ }
+        }
+        const listed = await svc.getCharacteristics().catch((e) => { blog('ecoflow', 'list failed: ' + errText(e)); return [] as BluetoothRemoteGATTCharacteristic[]; });
+        blog('ecoflow', `service ${svc.uuid} (try ${attempt}): ${listed.map((c) => c.uuid).join(' ') || 'nothing listed'}`);
       }
+      await new Promise((r) => setTimeout(r, 600 * attempt));
     }
     throw new Error('EcoFlow found, but its data channel is not visible — send Claude the connection log');
   }
+
 
   private onData = (ev: Event) => {
     const v = (ev.target as BluetoothRemoteGATTCharacteristic).value!;
