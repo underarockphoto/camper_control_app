@@ -8,6 +8,7 @@
 import { BaseAdapter } from '../base';
 import type { EcoCommand, EcoState } from '../../core/types';
 import { blog } from '../bleLog';
+import { errText, fullUuid, knownDevice, pickDevice } from '../bleCompat';
 import { concat, ecdhGenerate, ecdhShared, hexOf, md5 } from './crypto';
 import { decodePacket, encodeFrame, FRAME_COMMAND, FRAME_PROTOCOL, FrameReader, Session, type Frame, type Packet } from './frames';
 import { AUTH_DST, encodeCommand, PACKET_VERSION, parseInto, toEcoState, type Raw } from './delta2max';
@@ -15,10 +16,10 @@ import { KEYDATA_B64 } from './keydata';
 
 // Service UUIDs Web Bluetooth must be told about up front. The characteristics are
 // what the library looks for: 0002 = write, 0003 = notify (or Nordic UART).
-const SERVICES: BluetoothServiceUUID[] = [
+const SERVICES: string[] = [
   '00000001-0000-1000-8000-00805f9b34fb',
   '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
-  0xffff, 0xfff0, 0xffe0, 0xff00, 0xae00, 0xae30,
+  ...[0xffff, 0xfff0, 0xffe0, 0xff00, 0xae00, 0xae30].map(fullUuid),
 ];
 const CHARS = [
   { notify: '00000003-0000-1000-8000-00805f9b34fb', write: '00000002-0000-1000-8000-00805f9b34fb' },
@@ -64,16 +65,8 @@ export class EcoFlowBleAdapter extends BaseAdapter<EcoState, EcoCommand> {
     }
     this.emitStatus('connecting');
     try {
-      const known = localStorage.getItem(DEVICE_KEY);
-      if (known && navigator.bluetooth.getDevices) {
-        this.dev = (await navigator.bluetooth.getDevices()).find((d) => d.id === known) ?? null;
-      }
-      if (!this.dev) {
-        this.dev = await navigator.bluetooth.requestDevice({
-          filters: [{ namePrefix: 'EF-R35' }, { namePrefix: 'EF-' }],
-          optionalServices: SERVICES,
-        });
-      }
+      this.dev = await knownDevice(localStorage.getItem(DEVICE_KEY));
+      if (!this.dev) this.dev = await pickDevice('ecoflow', 'EF-', SERVICES);
       localStorage.setItem(DEVICE_KEY, this.dev.id);
       this.dev.removeEventListener('gattserverdisconnected', this.onDrop);
       this.dev.addEventListener('gattserverdisconnected', this.onDrop);
@@ -88,7 +81,7 @@ export class EcoFlowBleAdapter extends BaseAdapter<EcoState, EcoCommand> {
       await this.rx!.startNotifications();
       await this.login();
     } catch (e) {
-      const msg = (e as Error).message;
+      const msg = errText(e);
       blog('ecoflow', 'connect failed: ' + msg);
       if (/not responding/.test(msg)) localStorage.removeItem(DEVICE_KEY);
       if (this.dev?.gatt?.connected) this.dev.gatt.disconnect();
