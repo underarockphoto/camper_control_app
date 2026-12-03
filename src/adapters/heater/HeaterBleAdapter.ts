@@ -95,7 +95,12 @@ export class HeaterBleAdapter extends BaseAdapter<HeaterState, HeaterCommand> {
     let best: { n: BluetoothRemoteGATTCharacteristic; w: BluetoothRemoteGATTCharacteristic; rank: number } | null = null;
     for (const svc of services) {
       let chars: BluetoothRemoteGATTCharacteristic[] = [];
-      try { chars = await svc.getCharacteristics(); } catch { continue; }
+      try { chars = await svc.getCharacteristics(); } catch { /* listed below */ }
+      if (!chars.length) {
+        // Bluefy can return an empty list right after connecting — wait and ask once more.
+        await new Promise((r) => setTimeout(r, 800));
+        try { chars = await svc.getCharacteristics(); } catch (e) { blog('heater', `list failed: ${errText(e)}`); continue; }
+      }
       blog('heater', `service ${svc.uuid}: ` + chars.map((c) => c.uuid.slice(4, 8)).join(' '));
       const n = chars.find((c) => c.properties.notify || c.properties.indicate);
       const w = chars.find((c) => c.properties.write || c.properties.writeWithoutResponse);
