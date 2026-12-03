@@ -203,3 +203,14 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 :root, :root[data-theme='light'] { --c-hot: #c92a2a; --c-good: #2b8a3e; --c-cold: #1971c2; --c-out1: #c92a2a; --c-out2: #e8590c; --c-out3: #a87900; --c-batt: #2a1b12; }
 :root[data-theme='dark'] { --c-hot: #ff6b6b; --c-good: #69db7c; --c-cold: #74c0fc; --c-out1: #ff6b6b; --c-out2: #ff922b; --c-out3: #fcc419; --c-batt: #f3e9df; }
 :root[data-theme='night'] { --c-hot: #e2402f; --c-good: #b3261e; --c-cold: #7a1d14; --c-out1: #e2402f; --c-out2: #b3261e; --c-out3: #7a1d14; --c-batt: #d6392b; }
+.top-left h1 .ver { font: 500 13px 'Share Tech Mono', ui-monospace, monospace; color: var(--muted); letter-spacing: 0; margin-left: 4px; vertical-align: middle; }
+
+/* Waiting for the device to confirm a command */
+.spin { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+.spin.small { width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; border-width: 2px; }
+button.busy { cursor: progress; }
+button.busy:disabled { opacity: .85; }
+.outs button.busy, .btn.busy { border-style: dashed; }
+.seg.busy { opacity: .7; pointer-events: none; }
+button.failed { border-color: var(--danger); color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }

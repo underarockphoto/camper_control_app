@@ -72,6 +72,8 @@ export class MockHeater extends BaseAdapter<HeaterState, HeaterCommand> {
   }
 
   async send(cmd: HeaterCommand) {
+    // Simulate Bluetooth round-trip so the 'waiting' states are visible in demo mode.
+    await new Promise((r) => setTimeout(r, 900 + Math.random() * 700));
     const s = this.sim.s;
     switch (cmd.type) {
       case 'power': s.status = cmd.on ? 'heating' : 'cooldown'; break;

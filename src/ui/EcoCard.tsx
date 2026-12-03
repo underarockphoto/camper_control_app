@@ -8,6 +8,7 @@ import type { EcoOutput, EcoSample } from '../core/types';
 import { CardHead, StaleNote, type View } from './CardHead';
 import { Icon, Seg } from './controls';
 import { Axis, DualAxisPanel, RANGES, type RangeH } from './TimePlot';
+import { usePending } from './usePending';
 
 const FLOW = {
   draining: { icon: Icon.down, text: 'Draining' },
@@ -28,8 +29,6 @@ export function EcoCard() {
   const d = deriveEco(e, cutoff, capacity);
   const soc = Math.round(e.soc);
   const f = FLOW[d.flow];
-
-  const toggle = (port: EcoOutput) => on && devices.eco({ type: 'setOutput', port, on: !e.outputs[port] });
 
   return (
     <section className={'card' + (on ? '' : ' stale')} aria-label="EcoFlow Delta 2 Max">
@@ -92,9 +91,7 @@ export function EcoCard() {
 
           <div className="outs">
             {(['ac', 'dc12', 'usb'] as const).map((p) => (
-              <button key={p} aria-pressed={e.outputs[p]} disabled={!on} onClick={() => toggle(p)}>
-                {{ ac: 'AC', dc12: '12 V', usb: 'USB' }[p]} · {e.outputs[p] ? 'On' : 'Off'}
-              </button>
+              <OutputButton key={p} port={p} on={e.outputs[p]} enabled={on} />
             ))}
           </div>
         </div>
@@ -128,5 +125,19 @@ function EcoPlot(p: { hist: EcoSample[]; range: RangeH; setRange: (r: RangeH) =>
         ]} />
       <Axis from={from} to={to} />
     </div>
+  );
+}
+
+const PORT_LABEL = { ac: 'AC', dc12: '12 V', usb: 'USB' } as const;
+
+function OutputButton({ port, on, enabled }: { port: EcoOutput; on: boolean; enabled: boolean }) {
+  const { busy, failed, run } = usePending(on);
+  const want = !on;
+  return (
+    <button aria-pressed={on} aria-busy={busy} disabled={!enabled || busy} className={busy ? 'busy' : failed ? 'failed' : ''}
+      onClick={() => run((v) => v === want, () => devices.eco({ type: 'setOutput', port, on: want }))}>
+      {busy && <span className="spin" aria-hidden="true" />}
+      {PORT_LABEL[port]} · {busy ? (want ? 'Turning on…' : 'Turning off…') : failed ? 'No response' : on ? 'On' : 'Off'}
+    </button>
   );
 }
