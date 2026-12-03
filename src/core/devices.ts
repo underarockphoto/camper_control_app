@@ -71,6 +71,12 @@ class DeviceManager {
     this.startSampler();
     this.startUploader();
     settings.subscribe(this.onSettings);
+    // Release Bluetooth when the page goes away (reload, tab closed). Otherwise iOS can keep
+    // the link open in the background, and a connected EcoFlow stops showing up in scans.
+    window.addEventListener('pagehide', () => {
+      this.a.heater.disconnect().catch(() => undefined);
+      this.a.eco.disconnect().catch(() => undefined);
+    });
     if (settings.get().demoMode) { this.seedDemo(); this.connect('heater'); this.connect('ecoflow'); }
   }
 

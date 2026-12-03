@@ -35,6 +35,7 @@ export class HeaterBleAdapter extends BaseAdapter<HeaterState, HeaterCommand> {
     try {
       // Reconnect silently to a remembered device where the browser allows it.
       this.dev = await knownDevice(localStorage.getItem(DEVICE_KEY));
+      const remembered = !!this.dev;
       if (!this.dev) this.dev = await pickDevice('heater', null, SERVICES);
       localStorage.setItem(DEVICE_KEY, this.dev.id);
       this.dev.removeEventListener('gattserverdisconnected', this.onDrop);
@@ -43,9 +44,14 @@ export class HeaterBleAdapter extends BaseAdapter<HeaterState, HeaterCommand> {
       try {
         server = await withTimeout(this.dev.gatt!.connect(), 12000, 'Heater not responding');
       } catch (e) {
-        // Out of range / asleep: forget it so the next tap opens the picker.
         this.forget();
-        throw e;
+        if (!remembered) throw e;
+        // Saved handle went stale (e.g. after a reload in Bluefy): pick again right away.
+        blog('heater', `saved device failed (${errText(e)}) — choosing again`);
+        this.dev = await pickDevice('heater', null, SERVICES);
+        localStorage.setItem(DEVICE_KEY, this.dev.id);
+        this.dev.addEventListener('gattserverdisconnected', this.onDrop);
+        server = await withTimeout(this.dev.gatt!.connect(), 12000, 'Heater not responding');
       }
       await this.pickCharacteristics(server);
       this.notify!.addEventListener('characteristicvaluechanged', this.onData);

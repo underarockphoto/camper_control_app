@@ -66,12 +66,25 @@ export class EcoFlowBleAdapter extends BaseAdapter<EcoState, EcoCommand> {
     this.emitStatus('connecting');
     try {
       this.dev = await knownDevice(localStorage.getItem(DEVICE_KEY));
+      const remembered = !!this.dev;
       if (!this.dev) this.dev = await pickDevice('ecoflow', 'EF-', SERVICES);
       localStorage.setItem(DEVICE_KEY, this.dev.id);
       this.dev.removeEventListener('gattserverdisconnected', this.onDrop);
       this.dev.addEventListener('gattserverdisconnected', this.onDrop);
       blog('ecoflow', `connecting to ${this.dev.name ?? this.dev.id}`);
-      const server = await withTimeout(this.dev.gatt!.connect(), 12000, 'EcoFlow not responding');
+      let server: BluetoothRemoteGATTServer;
+      try {
+        server = await withTimeout(this.dev.gatt!.connect(), 12000, 'EcoFlow not responding');
+      } catch (e) {
+        if (!remembered) throw e;
+        // The saved handle went stale (e.g. after a reload in Bluefy): forget it and pick again.
+        blog('ecoflow', `saved device failed (${errText(e)}) — choosing again`);
+        this.forget();
+        this.dev = await pickDevice('ecoflow', 'EF-', SERVICES);
+        localStorage.setItem(DEVICE_KEY, this.dev.id);
+        this.dev.addEventListener('gattserverdisconnected', this.onDrop);
+        server = await withTimeout(this.dev.gatt!.connect(), 12000, 'EcoFlow not responding');
+      }
       await this.findChars(server);
       this.reader.reset();
       this.session = null;
@@ -83,7 +96,7 @@ export class EcoFlowBleAdapter extends BaseAdapter<EcoState, EcoCommand> {
     } catch (e) {
       const msg = errText(e);
       blog('ecoflow', 'connect failed: ' + msg);
-      if (/not responding/.test(msg)) localStorage.removeItem(DEVICE_KEY);
+      if (!/cancel/i.test(msg)) localStorage.removeItem(DEVICE_KEY); // next tap opens the list
       if (this.dev?.gatt?.connected) this.dev.gatt.disconnect();
       this.emitStatus('error', msg);
     }

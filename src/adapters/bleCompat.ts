@@ -5,8 +5,19 @@ import { blog } from './bleLog';
 export const fullUuid = (n: number) => `0000${n.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb`;
 
 /** Bluefy sometimes rejects with a string or a bare object rather than an Error. */
+const CB_ERRORS: Record<number, string> = {
+  0: 'unknown Bluetooth error', 1: 'invalid parameters', 2: 'saved device handle is no longer valid',
+  3: 'device not connected', 4: 'out of space', 5: 'operation cancelled', 6: 'connection timed out',
+  7: 'device disconnected', 8: 'UUID not allowed', 9: 'already advertising', 10: 'connection failed',
+  11: 'too many connections', 13: 'connection limit reached', 14: 'device removed its pairing',
+};
+
 export function errText(e: unknown): string {
-  if (e instanceof Error) return e.message || e.name;
+  if (typeof e === 'number' || (typeof e === 'string' && /^\d+$/.test(e))) {
+    const n = Number(e);
+    return `${CB_ERRORS[n] ?? 'Bluetooth error'} (code ${n})`;
+  }
+  if (e instanceof Error) return /^\d+$/.test(e.message) ? errText(e.message) : e.message || e.name;
   if (typeof e === 'string') return e;
   if (e && typeof e === 'object') {
     const o = e as Record<string, unknown>;
