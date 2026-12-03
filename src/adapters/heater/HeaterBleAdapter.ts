@@ -2,10 +2,12 @@ import { BaseAdapter } from '../base';
 import type { HeaterCommand, HeaterState } from '../../core/types';
 import { encode, packet, parse, STATUS_REQUEST } from './abba';
 import { blog, hex } from '../bleLog';
+import { errText, fullUuid, knownDevice, pickDevice } from '../bleCompat';
 
 // BLE services these heaters' modules commonly use. Web Bluetooth only lets us
 // see services listed here.
-const SERVICES: BluetoothServiceUUID[] = [0xffe0, 0xfff0, 0xffb0, 0xff00, 0xae00, 0xbd39, 0x1910, 0x18f0];
+const SHORT = [0xffe0, 0xfff0, 0xffb0, 0xff00, 0xae00, 0xbd39, 0x1910, 0x18f0];
+const SERVICES: string[] = SHORT.map(fullUuid);
 const DEVICE_KEY = 'camper.heater.deviceId';
 
 function withTimeout<T>(p: Promise<T>, ms: number, msg: string): Promise<T> {
@@ -32,14 +34,8 @@ export class HeaterBleAdapter extends BaseAdapter<HeaterState, HeaterCommand> {
     this.emitStatus('connecting');
     try {
       // Reconnect silently to a remembered device where the browser allows it.
-      const known = localStorage.getItem(DEVICE_KEY);
-      if (known && navigator.bluetooth.getDevices) {
-        const list = await navigator.bluetooth.getDevices();
-        this.dev = list.find((d) => d.id === known) ?? null;
-      }
-      if (!this.dev) {
-        this.dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
-      }
+      this.dev = await knownDevice(localStorage.getItem(DEVICE_KEY));
+      if (!this.dev) this.dev = await pickDevice('heater', null, SERVICES);
       localStorage.setItem(DEVICE_KEY, this.dev.id);
       this.dev.removeEventListener('gattserverdisconnected', this.onDrop);
       this.dev.addEventListener('gattserverdisconnected', this.onDrop);
@@ -59,8 +55,8 @@ export class HeaterBleAdapter extends BaseAdapter<HeaterState, HeaterCommand> {
       await this.raw(STATUS_REQUEST);
       this.poll = window.setInterval(() => this.raw(STATUS_REQUEST, true), 2000);
     } catch (e) {
-      this.emitStatus('error', (e as Error).message);
-      blog('heater', 'connect failed: ' + (e as Error).message);
+      this.emitStatus('error', errText(e));
+      blog('heater', 'connect failed: ' + errText(e));
     }
   }
 
@@ -105,7 +101,7 @@ export class HeaterBleAdapter extends BaseAdapter<HeaterState, HeaterCommand> {
       const w = chars.find((c) => c.properties.write || c.properties.writeWithoutResponse);
       if (!n || !w) continue;
       const short = parseInt(svc.uuid.slice(4, 8), 16);
-      const rank = SERVICES.indexOf(short as BluetoothServiceUUID);
+      const rank = SHORT.indexOf(short);
       if (!best || (rank >= 0 && (best.rank < 0 || rank < best.rank))) best = { n, w, rank };
     }
     if (!best) throw new Error('Heater found, but no usable Bluetooth characteristics');

@@ -31,6 +31,7 @@ export const RANGES = [
   { value: '360', label: '6 h' },
   { value: '1440', label: '24 h' },
 ] as const;
+/** Plot range in minutes. */
 export type RangeH = (typeof RANGES)[number]['value'];
 
 // ── Combined heater chart: two temperature axes + unlabeled power band ─────────
