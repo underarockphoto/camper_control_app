@@ -56,6 +56,8 @@ export class MockEcoFlow extends BaseAdapter<EcoState, EcoCommand> {
   }
 
   async send(cmd: EcoCommand) {
+    // Simulate Bluetooth round-trip so the 'waiting' states are visible in demo mode.
+    await new Promise((r) => setTimeout(r, 900 + Math.random() * 700));
     if (cmd.type === 'setOutput') this.s.outputs[cmd.port] = cmd.on;
     if (cmd.type === 'setDischargeLimit') this.s.dischargeLimit = cmd.soc;
     step(this.s, Date.now(), 0);

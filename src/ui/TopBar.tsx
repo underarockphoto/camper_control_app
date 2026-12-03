@@ -3,6 +3,7 @@ import { hhmm } from '../core/derive';
 import { setTheme, useTheme, type Theme } from '../core/theme';
 import { setSetting, useSettings } from '../core/settings';
 import { Icon, Seg, Switch } from './controls';
+import { appConfig } from '../config';
 
 export function TopBar({ onSettings }: { onSettings: () => void }) {
   const [now, setNow] = useState(new Date());
@@ -18,7 +19,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
   return (
     <header className="top">
       <div className="top-left">
-        <h1>Camper</h1>
+        <h1>Camper <span className="ver">v{appConfig.version}</span></h1>
         <div className="vr" />
         <div className="clock">
           <span className="mono">{hhmm(now)}</span>

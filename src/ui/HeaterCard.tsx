@@ -8,6 +8,7 @@ import type { HeaterMode, HeaterSample } from '../core/types';
 import { CardHead, StaleNote, type View } from './CardHead';
 import { Seg, Icon } from './controls';
 import { Axis, DualAxisPanel, RANGES, type RangeH } from './TimePlot';
+import { usePending } from './usePending';
 
 const STATUS_TEXT: Record<string, string> = {
   off: 'Off', heating: 'Heating', cooldown: 'Cooling down', fan: 'Fan only', standby: 'Standby', unknown: '—',
@@ -45,6 +46,10 @@ export function HeaterCard() {
   };
 
   const heating = h.status === 'heating';
+  const power = usePending(h.status, 15000);
+  const fan = usePending(h.status);
+  const mode = usePending(h.mode);
+  const setBusy = pending !== null && pending !== (h.mode === 'thermostat' ? h.targetTemp : h.level);
   const trend = heatTrend(hist, h.targetTemp);
   const u = '°' + h.unit;
 
@@ -64,21 +69,31 @@ export function HeaterCard() {
                 <button aria-label="Lower" disabled={!on} onClick={() => bump(-1)}>−</button>
                 <div>
                   <div className="big">{value}<small>{h.mode === 'thermostat' ? u : '/10'}</small></div>
-                  <div className="note" style={{ textAlign: 'center' }}>{h.mode === 'thermostat' ? 'Target temperature' : 'Power level'}</div>
+                  <div className="note" style={{ textAlign: 'center' }}>{setBusy ? <><span className="spin small" aria-hidden="true" /> Sending…</> : h.mode === 'thermostat' ? 'Target temperature' : 'Power level'}</div>
                 </div>
                 <button aria-label="Raise" disabled={!on} onClick={() => bump(1)}>+</button>
               </div>
-              <Seg<HeaterMode> label="Heater mode" className="wide" value={h.mode}
-                onChange={(m) => on && devices.heater({ type: 'setMode', mode: m })}
+              <Seg<HeaterMode> label="Heater mode" className={'wide' + (mode.busy ? ' busy' : '')} value={h.mode}
+                onChange={(m) => on && !mode.busy && mode.run((v) => v === m, () => devices.heater({ type: 'setMode', mode: m }))}
                 options={[{ value: 'level', label: 'Level' }, { value: 'thermostat', label: 'Thermostat' }]} />
             </div>
             <div className="ctl-right">
-              <button className="btn-strong" disabled={!on || h.status === 'cooldown'}
-                onClick={() => devices.heater({ type: 'power', on: !heating })}>
-                {h.status === 'cooldown' ? 'Cooling down…' : heating ? 'Turn off' : 'Turn on'}
+              <button className={'btn-strong' + (power.busy ? ' busy' : '')} aria-busy={power.busy}
+                disabled={!on || h.status === 'cooldown' || power.busy}
+                onClick={() => power.run(
+                  heating ? (v) => v === 'cooldown' || v === 'off' || v === 'standby' : (v) => v === 'heating',
+                  () => devices.heater({ type: 'power', on: !heating }))}>
+                {power.busy && <span className="spin" aria-hidden="true" />}
+                {power.busy ? (heating ? 'Turning off…' : 'Starting…')
+                  : power.failed ? 'No response'
+                  : h.status === 'cooldown' ? 'Cooling down…' : heating ? 'Turn off' : 'Turn on'}
               </button>
-              <button className="btn" disabled={!on || heating || h.status === 'cooldown'}
-                onClick={() => devices.heater({ type: 'fanOnly' })}>Fan only</button>
+              <button className={'btn' + (fan.busy ? ' busy' : '')} aria-busy={fan.busy}
+                disabled={!on || heating || h.status === 'cooldown' || fan.busy}
+                onClick={() => fan.run((v) => v === 'fan', () => devices.heater({ type: 'fanOnly' }))}>
+                {fan.busy && <span className="spin" aria-hidden="true" />}
+                {fan.busy ? 'Starting fan…' : fan.failed ? 'No response' : 'Fan only'}
+              </button>
             </div>
           </div>
 
