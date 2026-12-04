@@ -18,6 +18,14 @@ export interface Settings {
   ecoUserId: string;
   /** Full 16-character serial (Web Bluetooth can't read it from the advert). */
   ecoSerial: string;
+  // Automation
+  autoShutdownOn: boolean;
+  autoShutdownAt: string;
+  autoStartupOn: boolean;
+  autoStartupAt: string;
+  /** Run the shut-down sequence when the battery falls to lowBattSoc. */
+  lowBattShutdownOn: boolean;
+  lowBattSoc: number;
   // Alarm
   alarmOn: boolean;
   alarmTime: string;
@@ -44,6 +52,12 @@ const DEFAULTS: Settings = {
   capacityWh: 2048,
   ecoUserId: '',
   ecoSerial: '',
+  autoShutdownOn: false,
+  autoShutdownAt: '23:00',
+  autoStartupOn: false,
+  autoStartupAt: '06:00',
+  lowBattShutdownOn: true,
+  lowBattSoc: 20,
   alarmOn: false,
   alarmTime: '06:30',
   alarmSound: 'chime',

@@ -9,6 +9,7 @@ import { CardHead, StaleNote, type View } from './CardHead';
 import { Seg, Icon } from './controls';
 import { Axis, DualAxisPanel, RANGES, type RangeH } from './TimePlot';
 import { usePending } from './usePending';
+import { SeqPanel } from './SeqPanel';
 
 const STATUS_TEXT: Record<string, string> = {
   off: 'Off', heating: 'Heating', cooldown: 'Cooling down', fan: 'Fan only', standby: 'Standby', unknown: '—',
@@ -27,6 +28,7 @@ export function HeaterCard() {
   const [view, setView] = useState<View>('dash');
   const [range, setRange] = useState<RangeH>('360');
   const h = slice.state ?? defaultHeater();
+  const seqRunning = useApp((s) => !!s.seq?.running);
   const on = slice.conn === 'connected';
 
   // Optimistic setpoint with debounce so repeated taps send one command.
@@ -59,6 +61,7 @@ export function HeaterCard() {
         onTitle={() => (on ? devices.disconnect('heater') : devices.connect('heater'))}
         right={on && <span className="status">{STATUS_TEXT[h.status]}</span>} />
       <StaleNote {...slice} />
+      <SeqPanel device="heater" />
       {h.errorCode > 0 && <div className="err" role="alert">{ERRORS[h.errorCode] ?? 'Error code ' + h.errorCode}</div>}
 
       {view === 'dash' ? (
@@ -79,7 +82,7 @@ export function HeaterCard() {
             </div>
             <div className="ctl-right">
               <button className={'btn-strong' + (power.busy ? ' busy' : '')} aria-busy={power.busy}
-                disabled={!on || h.status === 'cooldown' || power.busy}
+                disabled={!on || h.status === 'cooldown' || power.busy || seqRunning}
                 onClick={() => power.run(
                   heating ? (v) => v === 'cooldown' || v === 'off' || v === 'standby' : (v) => v === 'heating',
                   () => devices.heater({ type: 'power', on: !heating }))}>
@@ -89,7 +92,7 @@ export function HeaterCard() {
                   : h.status === 'cooldown' ? 'Cooling down…' : heating ? 'Turn off' : 'Turn on'}
               </button>
               <button className={'btn' + (fan.busy ? ' busy' : '')} aria-busy={fan.busy}
-                disabled={!on || heating || h.status === 'cooldown' || fan.busy}
+                disabled={!on || heating || h.status === 'cooldown' || fan.busy || seqRunning}
                 onClick={() => fan.run((v) => v === 'fan', () => devices.heater({ type: 'fanOnly' }))}>
                 {fan.busy && <span className="spin" aria-hidden="true" />}
                 {fan.busy ? 'Starting fan…' : fan.failed ? 'No response' : 'Fan only'}
@@ -122,7 +125,7 @@ export function HeaterCard() {
 
           <div className="tiles">
             <div className="tile"><span className="note">Shell</span><b>{h.shellTemp ?? '—'}{u}</b></div>
-            <div className="tile"><span className="note">{h.insideTemp != null ? 'Inside' : 'Ambient'}</span><b>{h.insideTemp ?? h.ambientTemp ?? '—'}{u}</b></div>
+            <div className="tile"><span className="note">Inside</span><b>{h.insideTemp ?? h.ambientTemp ?? '—'}{u}</b></div>
             <div className="tile"><span className="note">Supply</span><b>{h.voltage ?? '—'} V</b></div>
           </div>
         </div>
@@ -152,7 +155,7 @@ function HeaterPlot(p: {
         left={{ min: -45, max: 135, ticks: [0, 25, 50, 75, 100], color: 'var(--muted)', label: 'Air ' + p.unit }}
         right={{ min: -330, max: 420, ticks: [0, 100, 200, 300, 400], color: 'var(--c-hot)', label: 'Shell ' + p.unit }}
         leftSeries={[
-          { key: 'amb', label: hasInside ? 'Outside' : 'Ambient', color: 'var(--c-cold)', width: 2, points: pts.map((s) => [s.ts, s.ambient]) },
+          { key: 'amb', label: hasInside ? 'Heater sensor' : 'Inside', color: 'var(--c-cold)', width: 2, points: pts.map((s) => [s.ts, s.ambient]) },
           { key: 'tgt', label: 'Target', color: 'var(--c-good)', dashed: true, width: 1.5, step: true, points: pts.map((s) => [s.ts, s.mode === 'thermostat' ? s.target : undefined]) },
           ...(hasInside ? [{ key: 'in', label: 'Inside', color: 'var(--c-good)', width: 3, points: pts.map((s) => [s.ts, s.inside] as [number, number | undefined]) }] : []),
         ]}

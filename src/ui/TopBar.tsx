@@ -4,6 +4,7 @@ import { setTheme, useTheme, type Theme } from '../core/theme';
 import { setSetting, useSettings } from '../core/settings';
 import { Icon, Seg, Switch } from './controls';
 import { appConfig } from '../config';
+import { SeqButtons } from './SeqPanel';
 
 export function TopBar({ onSettings }: { onSettings: () => void }) {
   const [now, setNow] = useState(new Date());
@@ -29,6 +30,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
         </div>
       </div>
       <div className="top-right">
+        <SeqButtons />
         <button className={'pill' + (alarmOn ? ' on' : '')} onClick={() => setEditAlarm(true)}
           aria-label={alarmOn ? `Alarm set for ${alarmTime}. Change alarm` : 'Set alarm'}>
           {Icon.alarm}

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type {
   CommandEvent, ConnStatus, EcoSample, EcoState, HeaterSample, HeaterState,
 } from './types';
+import type { SeqState } from './sequence';
 
 // Tiny external store — no dependencies. Selectors must return stable values
 // (a primitive, or a slice object that is only replaced when it changes).
@@ -41,6 +42,8 @@ export interface AppState {
   heaterHist: HeaterSample[];
   ecoHist: EcoSample[];
   events: CommandEvent[];
+  /** Auto start-up / shut-down in progress (or the last one, until dismissed). */
+  seq: SeqState | null;
 }
 
 export const HISTORY_MS = 24 * 3600 * 1000;
@@ -51,6 +54,7 @@ export const app = createStore<AppState>({
   heaterHist: [],
   ecoHist: [],
   events: [],
+  seq: null,
 });
 
 export const useApp = <U,>(sel: (s: AppState) => U) => useStore(app, sel);

@@ -13,7 +13,7 @@ function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; ch
   return (
     <div className="srow">
       <div><div className="lbl">{label}</div>{hint && <div className="hint">{hint}</div>}</div>
-      {children}
+      <div className="row-ctl">{children}</div>
     </div>
   );
 }
@@ -62,7 +62,35 @@ export function SettingsView({ onDone }: { onDone: () => void }) {
               <Seg<HeaterMode> label="Default heater mode" className="small" value={s.defaultMode} onChange={(m) => setSetting('defaultMode', m)}
                 options={[{ value: 'thermostat', label: 'Thermostat' }, { value: 'level', label: 'Level' }]} />
             </Row>
-            <Row label="Inside sensor" hint="Needed for an accurate time to temp"><button className="small-btn" disabled>Coming soon</button></Row>
+            <Row label="High-altitude mode"
+              hint={heater.conn !== 'connected' ? 'Connect the heater to change'
+                : heater.state?.highAltitude == null ? 'Waiting for the heater…'
+                : 'Only needed above about 5,000 ft'}>
+              <Switch on={!!heater.state?.highAltitude} label="High-altitude mode" onChange={(v) => {
+                // The heater only has a toggle, so send it only when the state actually differs.
+                if (heater.conn === 'connected' && heater.state?.highAltitude != null && v !== heater.state.highAltitude)
+                  devices.heater({ type: 'toggleHighAltitude' });
+              }} />
+            </Row>
+          </section>
+
+          <section className="group">
+            <h2>Auto start-up &amp; shut-down</h2>
+            <p className="note" style={{ margin: '0 0 4px' }}>Scheduled and low-battery runs only happen while this page is open and the iPad is awake.</p>
+            <Row label="Shut down at" hint="Heater off and cooled, then AC, 12 V, USB off">
+              <input className="field time" type="time" value={s.autoShutdownAt} onChange={(e) => setSetting('autoShutdownAt', e.target.value)} />
+              <Switch on={s.autoShutdownOn} onChange={(v) => setSetting('autoShutdownOn', v)} label="Scheduled shut-down" />
+            </Row>
+            <Row label="Start up at" hint="USB, 12 V, AC on, then heater on">
+              <input className="field time" type="time" value={s.autoStartupAt} onChange={(e) => setSetting('autoStartupAt', e.target.value)} />
+              <Switch on={s.autoStartupOn} onChange={(v) => setSetting('autoStartupOn', v)} label="Scheduled start-up" />
+            </Row>
+            <Row label="Low-battery shut-down" hint={`Kept above the ${s.cutoffSoc}% auto-cutoff so the heater can finish cooling down`}>
+              <Stepper label="low-battery shut-down" value={s.lowBattSoc + '%'}
+                onMinus={() => setSetting('lowBattSoc', Math.max(s.cutoffSoc + 3, s.lowBattSoc - 1))}
+                onPlus={() => setSetting('lowBattSoc', Math.min(60, s.lowBattSoc + 1))} />
+              <Switch on={s.lowBattShutdownOn} onChange={(v) => setSetting('lowBattShutdownOn', v)} label="Low-battery shut-down" />
+            </Row>
           </section>
 
           <section className="group">
@@ -70,7 +98,11 @@ export function SettingsView({ onDone }: { onDone: () => void }) {
             <Row label="Auto-cutoff" hint="Used for the cutoff time">
               <Stepper label="auto-cutoff" value={s.cutoffSoc + '%'}
                 onMinus={() => setSetting('cutoffSoc', Math.max(0, s.cutoffSoc - 5))}
-                onPlus={() => setSetting('cutoffSoc', Math.min(50, s.cutoffSoc + 5))} />
+                onPlus={() => {
+                  const c = Math.min(50, s.cutoffSoc + 5);
+                  setSetting('cutoffSoc', c);
+                  if (s.lowBattSoc < c + 3) setSetting('lowBattSoc', c + 3);
+                }} />
             </Row>
             <Row label="Capacity" hint="Delta 2 Max = 2048 Wh, more with extra batteries">
               <Stepper label="capacity" value={s.capacityWh}
