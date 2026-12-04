@@ -112,9 +112,12 @@ class DeviceManager {
       eco: { ...s.eco, conn: 'disconnected', transport: eco.transport, error: undefined },
     }));
     this.unsub = [
-      heater.onState((p) => app.set((s) => ({
-        heater: { ...s.heater, lastSeen: Date.now(), state: { ...defaultHeater(), ...s.heater.state, ...p } },
-      }))),
+      heater.onState((raw) => app.set((s) => {
+        const p = withOffset(raw);
+        return {
+          heater: { ...s.heater, lastSeen: Date.now(), state: { ...defaultHeater(), ...s.heater.state, ...p } },
+        };
+      })),
       heater.onStatus((conn, error) => app.set((s) => ({ heater: { ...s.heater, conn, error } }))),
       eco.onState((p) => app.set((s) => ({
         eco: { ...s.eco, lastSeen: Date.now(), state: { ...defaultEco(), ...s.eco.state, ...p } },
@@ -221,13 +224,29 @@ class DeviceManager {
 
   async heater(cmd: HeaterCommand, reason = 'user') {
     this.record('heater', cmd, reason);
-    await this.a.heater.send(cmd);
+    // Targets are shown corrected; the heater regulates on its raw sensor.
+    const off = settings.get().insideOffset;
+    await this.a.heater.send(cmd.type === 'setTarget' && off ? { ...cmd, temp: cmd.temp - off } : cmd);
   }
 
   async eco(cmd: EcoCommand, reason = 'user') {
     this.record('ecoflow', cmd, reason);
     await this.a.eco.send(cmd);
   }
+}
+
+/**
+ * Calibration: the heater's sensor reads low/high, so shift its reading and the
+ * thermostat target by the same offset. Not applied in demo mode, where the
+ * simulated heater already reports the true inside temperature.
+ */
+function withOffset(p: Partial<HeaterState>): Partial<HeaterState> {
+  const off = settings.get().insideOffset;
+  if (!off || app.get().heater.transport === 'Demo') return p;
+  const q = { ...p };
+  if (q.ambientTemp != null) q.ambientTemp += off;
+  if (q.targetTemp != null) q.targetTemp += off;
+  return q;
 }
 
 export function defaultHeater(): HeaterState {

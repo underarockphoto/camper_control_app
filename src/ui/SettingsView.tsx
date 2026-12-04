@@ -58,6 +58,13 @@ export function SettingsView({ onDone }: { onDone: () => void }) {
                 if (heater.conn === 'connected') devices.heater({ type: 'setUnit', unit: u });
               }} options={[{ value: 'F', label: '°F' }, { value: 'C', label: '°C' }]} />
             </Row>
+            <Row label="Inside temperature correction" hint={s.insideOffset
+              ? `Heater sensor ${s.insideOffset > 0 ? '+' : '−'}${Math.abs(s.insideOffset)}°${s.unit} · thermostat target shifts too`
+              : 'Set from a thermometer in the camper'}>
+              <Stepper label="inside temperature correction" value={(s.insideOffset > 0 ? '+' : '') + s.insideOffset + '°'}
+                onMinus={() => setSetting('insideOffset', Math.max(-15, s.insideOffset - 1))}
+                onPlus={() => setSetting('insideOffset', Math.min(15, s.insideOffset + 1))} />
+            </Row>
             <Row label="Default mode">
               <Seg<HeaterMode> label="Default heater mode" className="small" value={s.defaultMode} onChange={(m) => setSetting('defaultMode', m)}
                 options={[{ value: 'thermostat', label: 'Thermostat' }, { value: 'level', label: 'Level' }]} />
