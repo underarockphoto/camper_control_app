@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../core/store';
+import { useSettings } from '../core/settings';
 import { devices, defaultHeater } from '../core/devices';
 import { dur, hhmm, heatTrend } from '../core/derive';
 import { exportCsv } from '../core/logger';
@@ -36,7 +37,8 @@ export function HeaterCard() {
   const timer = useRef<number>();
   useEffect(() => () => clearTimeout(timer.current), []);
   const value = pending ?? (h.mode === 'thermostat' ? h.targetTemp : h.level);
-  const [lo, hi] = h.mode === 'thermostat' ? tempRange(h.unit) : [1, 10];
+  const off = useSettings((s) => s.insideOffset);
+  const [lo, hi] = h.mode === 'thermostat' ? tempRange(h.unit).map((x) => x + off) : [1, 10];
   const bump = (d: number) => {
     const v = Math.max(lo, Math.min(hi, value + d));
     setPending(v);

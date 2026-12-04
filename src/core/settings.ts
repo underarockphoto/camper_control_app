@@ -12,6 +12,8 @@ export interface Settings {
   // Heater
   unit: TempUnit;
   defaultMode: HeaterMode;
+  /** Added to the heater's temperature sensor (and its thermostat target), in `unit`. */
+  insideOffset: number;
   // EcoFlow
   cutoffSoc: number;
   capacityWh: number;
@@ -48,6 +50,7 @@ const DEFAULTS: Settings = {
   lightFrom: '07:00',
   unit: 'F',
   defaultMode: 'thermostat',
+  insideOffset: 0,
   cutoffSoc: 15,
   capacityWh: 2048,
   ecoUserId: '',
