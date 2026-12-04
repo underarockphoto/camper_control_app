@@ -9,6 +9,7 @@ import { CardHead, StaleNote, type View } from './CardHead';
 import { Icon, Seg } from './controls';
 import { Axis, DualAxisPanel, RANGES, type RangeH } from './TimePlot';
 import { usePending } from './usePending';
+import { SeqPanel } from './SeqPanel';
 
 const FLOW = {
   draining: { icon: Icon.down, text: 'Draining' },
@@ -35,6 +36,7 @@ export function EcoCard() {
       <CardHead name="EcoFlow Delta 2 Max" conn={slice.conn} view={view} onView={setView}
         onTitle={() => (on ? devices.disconnect('ecoflow') : devices.connect('ecoflow'))} />
       <StaleNote {...slice} />
+      <SeqPanel device="ecoflow" />
 
       {view === 'dash' ? (
         <div className="body">
@@ -131,10 +133,17 @@ function EcoPlot(p: { hist: EcoSample[]; range: RangeH; setRange: (r: RangeH) =>
 const PORT_LABEL = { ac: 'AC', dc12: '12 V', usb: 'USB' } as const;
 
 function OutputButton({ port, on, enabled }: { port: EcoOutput; on: boolean; enabled: boolean }) {
-  const { busy, failed, run } = usePending(on);
-  const want = !on;
+  const pending = usePending(on);
+  const failed = pending.failed;
+  const run = pending.run;
+  // While an auto sequence runs, it owns the outputs: show its step here and block taps.
+  const seqRunning = useApp((s) => !!s.seq?.running);
+  const seqActive = useApp((s) => !!s.seq?.running && s.seq.steps.some((x) => x.id === port && x.state === 'active'));
+  const seqWantOn = useApp((s) => s.seq?.kind === 'startup');
+  const busy = pending.busy || seqActive;
+  const want = seqActive ? seqWantOn : !on;
   return (
-    <button aria-pressed={on} aria-busy={busy} disabled={!enabled || busy} className={busy ? 'busy' : failed ? 'failed' : ''}
+    <button aria-pressed={on} aria-busy={busy} disabled={!enabled || busy || seqRunning} className={busy ? 'busy' : failed ? 'failed' : ''}
       onClick={() => run((v) => v === want, () => devices.eco({ type: 'setOutput', port, on: want }))}>
       {busy && <span className="spin" aria-hidden="true" />}
       {PORT_LABEL[port]} · {busy ? (want ? 'Turning on…' : 'Turning off…') : failed ? 'No response' : on ? 'On' : 'Off'}

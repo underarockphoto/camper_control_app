@@ -214,3 +214,24 @@ button.busy:disabled { opacity: .85; }
 .seg.busy { opacity: .7; pointer-events: none; }
 button.failed { border-color: var(--danger); color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+
+/* Settings rows with more than one control */
+.row-ctl { display: flex; align-items: center; gap: 10px; flex: none; }
+
+/* Auto start-up / shut-down progress (inside each card) */
+.seq { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; padding: 10px 14px; background: var(--tint); display: flex; flex-direction: column; gap: 6px; }
+.seq.failed { border-left-color: var(--danger); }
+.seq.done { border-left-color: var(--c-good); }
+.seq-head { display: flex; align-items: center; gap: 10px; }
+.seq-head b { font-size: 17px; }
+.seq-head .small-btn { margin-left: auto; }
+.seq-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.seq-steps li { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+.seq-steps li .mark { width: 16px; text-align: center; flex: none; }
+.seq-steps li.pending, .seq-steps li.skipped { color: var(--muted); }
+.seq-steps li.active { font-weight: 700; }
+.seq-steps li.done .mark { color: var(--c-good); }
+.seq-steps li.failed { color: var(--danger); }
+.seq-steps li .note { margin-left: auto; text-align: right; }
+.seq-err { color: var(--danger); font-weight: 600; }
+.top-right .pill:disabled { opacity: .5; }

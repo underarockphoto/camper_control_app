@@ -20,7 +20,7 @@ export interface HeaterState {
   /** Target temperature in `unit` (meaningful in thermostat mode). */
   targetTemp: number;
   unit: TempUnit;
-  /** Heater's own sensor (sits at the heater — outside in this install). */
+  /** Heater's own temperature sensor — in the camper in this install. */
   ambientTemp?: number;
   /** Inside-the-camper temperature from a separate sensor, if available. */
   insideTemp?: number;

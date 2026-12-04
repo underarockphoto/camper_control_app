@@ -42,29 +42,37 @@ export function tempRange(unit: TempUnit): [number, number] {
 }
 
 /**
- * Translate a standard command into protocol hex. Needs current state because
- * the heater's power command is a toggle (same bytes for on and off).
- * Returns null when the command would have no effect.
+ * Translate a standard command into protocol hex packets (sent in order).
+ * Needs current state because the heater's power command is a toggle (same
+ * bytes for on and off) and power level only moves one step per command.
+ * Returns [] when the command would have no effect.
+ * Command bytes checked against diesel-heater-ble ProtocolABBA.build_command.
  */
-export function encode(cmd: HeaterCommand, cur: Partial<HeaterState>): string | null {
+export function encode(cmd: HeaterCommand, cur: Partial<HeaterState>): string[] {
   switch (cmd.type) {
     case 'power': {
       const isOn = cur.status === 'heating';
-      if (cmd.on === isOn || cur.status === 'cooldown') return null;
-      return 'baab04bba10000';
+      if (cmd.on === isOn || cur.status === 'cooldown') return [];
+      return ['baab04bba10000'];
     }
-    case 'fanOnly': return 'baab04bba40000';
-    case 'setMode': return cmd.mode === 'thermostat' ? 'baab04bbac0000' : 'baab04bbad0000';
+    case 'fanOnly': return ['baab04bba40000'];
+    // AD = constant-temperature (thermostat), AC = level.
+    case 'setMode': return [cmd.mode === 'thermostat' ? 'baab04bbad0000' : 'baab04bbac0000'];
     case 'setLevel': {
+      // No "set level N" command: A2 = level up, A3 = level down, one step each.
       const v = Math.max(1, Math.min(10, Math.round(cmd.level)));
-      return `baab04db${v.toString(16).padStart(2, '0')}0000`;
+      const from = cur.level ?? v;
+      const n = Math.abs(v - from);
+      return Array(n).fill(v > from ? 'baab04bba20000' : 'baab04bba30000');
     }
     case 'setTarget': {
-      const [lo, hi] = tempRange(cur.unit ?? 'F');
+      const unit = cur.unit ?? 'F';
+      const [lo, hi] = tempRange(unit);
       const v = Math.max(lo, Math.min(hi, Math.round(cmd.temp)));
-      return `baab04db${v.toString(16).padStart(2, '0')}0000`;
+      // Last byte tells the heater which unit the target is in (01 = °F).
+      return [`baab04db${v.toString(16).padStart(2, '0')}00${unit === 'F' ? '01' : '00'}`];
     }
-    case 'setUnit': return cmd.unit === 'F' ? 'baab04bba80000' : 'baab04bba70000';
-    case 'toggleHighAltitude': return 'baab04bba50000';
+    case 'setUnit': return [cmd.unit === 'F' ? 'baab04bba80000' : 'baab04bba70000'];
+    case 'toggleHighAltitude': return ['baab04bba50000'];
   }
 }

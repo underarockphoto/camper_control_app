@@ -92,11 +92,27 @@ hub instead of Bluetooth. JSON messages, one per WebSocket frame:
   (inside sensor if present, else the heater's ambient sensor) → minutes to target.
   Refine with logged data.
 
+## Auto start-up / shut-down (`src/core/sequence.ts`)
+
+- **Shut down:** heater off → wait until it reports off/standby for 20 s (cool-down
+  finished) → AC off → 12 V off → USB off. The heater runs from the EcoFlow's AC
+  output, so AC is never cut while it is still cooling down (gives up after 25 min
+  and leaves AC on). If the heater can't be reached, it waits for AC draw to stay
+  under 12 W for 60 s instead.
+- **Start up:** USB on → 12 V on → AC on → connect heater (retries while it powers
+  up) → heater on.
+- Triggers: the Start up / Shut down buttons, scheduled times, and low battery
+  (Settings → Auto start-up & shut-down). Low-battery shut-down is kept at least
+  3 % above the EcoFlow auto-cutoff.
+- Bluetooth is connected automatically if needed and never disconnected.
+- Both cards show their own steps; manual controls are locked while it runs.
+- Every command is logged with a reason like `shutdown (schedule)`.
+
 ## Known limits
 
 - A web page can't run in the background: logging, alarm and control only happen
   while the page is open and the iPad is awake.
 - iOS blocks sound until the first tap after loading; the app unlocks audio on that tap.
-- The heater's own ambient sensor reads outdoor air (heater is outside). An inside
-  sensor is planned (Settings → Heater → Inside sensor).
+- The heater's own temperature sensor is inside the camper, so thermostat mode
+  and "time to temp" use the actual camper temperature.
 - Time inputs follow the iPad's 12/24-hour setting.

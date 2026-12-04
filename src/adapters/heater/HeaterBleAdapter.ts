@@ -78,9 +78,12 @@ export class HeaterBleAdapter extends BaseAdapter<HeaterState, HeaterCommand> {
   }
 
   async send(cmd: HeaterCommand) {
-    const h = encode(cmd, this.cur);
-    if (!h) return;
-    await this.raw(h);
+    const list = encode(cmd, this.cur);
+    if (!list.length) return;
+    for (let i = 0; i < list.length; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 300)); // let the heater take each step
+      await this.raw(list[i]);
+    }
     setTimeout(() => this.raw(STATUS_REQUEST, true), 400);
   }
 

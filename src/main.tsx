@@ -5,10 +5,12 @@ import './styles.css';
 import './core/theme';
 import './core/alarm';
 import { devices } from './core/devices';
+import { startTriggers } from './core/sequence';
 import App from './App';
 
 registerSW({ immediate: true });
 devices.init();
+startTriggers();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
